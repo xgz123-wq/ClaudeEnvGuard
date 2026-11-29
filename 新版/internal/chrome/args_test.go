@@ -31,6 +31,20 @@ func TestParseAndBuild(t *testing.T) {
 	}
 }
 
+// 引号包住整个参数（Node 启动 Chrome 时的写法），和引号只包值的写法结果应一样
+func TestParseWholeQuotedFlag(t *testing.T) {
+	f := Parse(`--proxy-server=socks5://127.0.0.1:43866 "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost" "--disable-quic" "https://ip.net.coffee/claude/"`)
+	if f.Get(FlagHostResolver) != HostResolverRules || !ResolverOK(f.Get(FlagHostResolver)) {
+		t.Errorf("整段带引号的 DNS 参数没认出来：%q", f.Get(FlagHostResolver))
+	}
+	if !f.Has("--disable-quic") || len(f.Extras) != 1 || f.Extras[0] != `"--disable-quic"` {
+		t.Errorf("整段带引号的额外参数不对：%+v", f.Extras)
+	}
+	if len(f.URLs) != 1 || f.URLs[0] != "https://ip.net.coffee/claude/" {
+		t.Errorf("带引号的网址不应被当成参数：%+v", f.URLs)
+	}
+}
+
 func TestProxyAndResolver(t *testing.T) {
 	if !ProxyOK("socks5://127.0.0.1:43866", 43866) || !ProxyOK("SOCKS5H://127.0.0.1:43866", 43866) {
 		t.Errorf("合法代理被拒")

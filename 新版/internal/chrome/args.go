@@ -71,7 +71,8 @@ func unquote(s string) string {
 func Parse(args string) Flags {
 	f := Flags{Values: map[string]string{}}
 	for _, tok := range Tokenize(args) {
-		if strings.HasPrefix(tok, "-") {
+		// 引号也可能包住整个参数（如 "--host-resolver-rules=MAP * ..."，Node 等程序启动 Chrome 时会这样写），去掉开头引号再判断
+		if strings.HasPrefix(strings.TrimLeft(tok, `"`), "-") {
 			name, val, _ := strings.Cut(tok, "=")
 			f.Values[strings.ToLower(unquote(name))] = unquote(val)
 			if !isManaged(name) {

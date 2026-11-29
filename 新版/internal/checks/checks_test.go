@@ -325,6 +325,17 @@ func TestBrowserRunningWithoutFlags(t *testing.T) {
 	}
 }
 
+// 时区试用启动器经 Node 启动 Chrome，含空格的参数被整段加引号；参数齐全，B7 应通过
+func TestBrowserRunningWholeQuotedFlags(t *testing.T) {
+	f := goodFacts(t)
+	f.Browsers[0].Running = []platform.Process{{PID: 17184, Name: "chrome.exe", CmdLine: `"C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir=C:\U\L\ClaudeAccountBrowsers\Demo\UserData --proxy-server=socks5://127.0.0.1:43866 "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost" --lang=en-US --accept-lang=en-US,en --force-webrtc-ip-handling-policy=disable_non_proxied_udp --remote-debugging-pipe https://ip.net.coffee/claude/`}}
+	f.Selected = &f.Browsers[0]
+	m := byID(Evaluate(f, ResolveTarget(f)))
+	if m["B7"].Status != model.Pass {
+		t.Errorf("参数齐全、只是引号包住整段，B7 应通过：%+v", m["B7"])
+	}
+}
+
 func TestDNSLeakToChina(t *testing.T) {
 	f := goodFacts(t)
 	f.Exits[model.EntryBrowser].DNS = &model.DNSLeak{Tested: true, Resolvers: []model.Resolver{{IP: "114.114.114.114", CountryCode: "CN"}}}
